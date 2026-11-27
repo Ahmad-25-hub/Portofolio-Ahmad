@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Portrait-shaped screens (tablets held upright): the hero uses its phone composition. */
+@custom-variant tall (@media (max-aspect-ratio: 4/5));
+
 :root {
   --ink: #0a0a0b;
   --ink-2: #111113;
@@ -328,36 +331,18 @@ a:hover .u-line,
   clip-path: inset(0 0 0 0);
 }
 
-/* ---------- Work list ---------- */
-.work-list:hover .work-row:not(:hover) {
-  opacity: 0.28;
+/* ---------- Work gallery: a light streak sweeps the screenshot on hover ---------- */
+.frame-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.16) 50%, transparent 62%);
+  transform: translateX(-130%);
+  transition: transform 1.2s var(--ease-out);
 }
 
-.work-row {
-  transition: opacity 0.5s var(--ease-out);
-}
-
-.work-row .work-title {
-  transition:
-    transform 0.8s var(--ease-out),
-    color 0.5s;
-}
-
-.work-row:hover .work-title {
-  transform: translateX(clamp(0.5rem, 2vw, 2rem));
-}
-
-.work-row .work-arrow {
-  transition:
-    transform 0.8s var(--ease-out),
-    opacity 0.5s;
-  transform: translateX(-1rem) rotate(-45deg);
-  opacity: 0;
-}
-
-.work-row:hover .work-arrow {
-  transform: translateX(0) rotate(-45deg);
-  opacity: 1;
+.group:hover .frame-glare {
+  transform: translateX(130%);
 }
 
 /* ---------- Marquee ---------- */
@@ -383,6 +368,221 @@ a:hover .u-line,
 @keyframes scroll-cue {
   0% { transform: translateY(-100%); }
   100% { transform: translateY(200%); }
+}
+
+/* ---------- Hero name: each letter rolls to its serif twin on hover ---------- */
+.hero-char {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.hero-char-a,
+.hero-char-b {
+  display: block;
+  transition: transform 0.9s var(--ease-out);
+}
+
+.hero-char-b {
+  position: absolute;
+  inset: 0;
+  color: var(--accent);
+  text-align: center;
+  letter-spacing: -0.02em;
+  transform: translateY(102%);
+}
+
+.hero-char:hover .hero-char-a {
+  transform: translateY(-102%);
+}
+
+.hero-char:hover .hero-char-b {
+  transform: translateY(0);
+}
+
+/* ---------- Capability diagrams ---------- */
+.cap-art[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+
+.cap-float {
+  animation: cap-float 4.8s ease-in-out infinite;
+}
+
+@keyframes cap-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+.cap-blink {
+  animation: cap-blink 2.8s steps(1) infinite;
+}
+
+@keyframes cap-blink {
+  0%, 100% { opacity: 0.75; }
+  40% { opacity: 0.12; }
+  70% { opacity: 1; }
+}
+
+.cap-glow {
+  filter: drop-shadow(0 0 6px rgba(255, 90, 31, 0.9));
+}
+
+.cap-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: c-spin 14s linear infinite;
+}
+
+.site-hero,
+.site-line,
+.site-title {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.site-hero {
+  animation: site-hero 8s var(--ease-out) infinite;
+  animation-delay: var(--d);
+}
+
+.site-title {
+  animation: site-title 8s var(--ease-out) infinite;
+  animation-delay: var(--d);
+}
+
+.site-line {
+  opacity: 0.45;
+  animation: site-line 8s var(--ease-out) infinite;
+  animation-delay: calc(var(--d) + 0.5s + var(--l) * 0.14s);
+}
+
+.site-live {
+  animation: site-live 8s steps(1) infinite;
+  animation-delay: var(--d);
+}
+
+@keyframes site-hero {
+  0%, 6% { transform: scaleX(0); opacity: 0.25; }
+  24%, 86% { transform: scaleX(1); opacity: 0.9; }
+  96%, 100% { transform: scaleX(0); opacity: 0.25; }
+}
+
+@keyframes site-title {
+  0%, 18% { opacity: 0; transform: translateY(6px); }
+  28%, 86% { opacity: 1; transform: translateY(0); }
+  94%, 100% { opacity: 0; transform: translateY(0); }
+}
+
+@keyframes site-line {
+  0%, 8% { transform: scaleX(0.12); opacity: 0.18; }
+  26%, 86% { transform: scaleX(1); opacity: 0.45; }
+  96%, 100% { transform: scaleX(0.12); opacity: 0.18; }
+}
+
+@keyframes site-live {
+  0% { opacity: 0; }
+  34% { opacity: 1; }
+  90% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-float,
+  .cap-blink,
+  .cap-spin,
+  .site-hero,
+  .site-title,
+  .site-line,
+  .site-live {
+    animation: none;
+  }
+}
+
+/* ---------- Footer: pointing figure ---------- */
+.pf-clip {
+  -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 99%);
+  mask-image: linear-gradient(180deg, #000 74%, transparent 99%);
+}
+
+.pf-photo {
+  filter: grayscale(1) contrast(1.08) drop-shadow(5px 0 0 rgba(255, 90, 31, 0.95))
+    drop-shadow(-3px 1px 0 rgba(140, 160, 255, 0.55));
+  transition: filter 0.9s var(--ease-out);
+}
+
+.group:hover .pf-photo {
+  filter: grayscale(0) contrast(1.02) drop-shadow(5px 0 0 rgba(255, 90, 31, 0.95))
+    drop-shadow(-3px 1px 0 rgba(140, 160, 255, 0.55));
+}
+
+.pf-target {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+}
+
+.pf-target::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid var(--accent);
+  animation: pf-ping 2.2s var(--ease-out) infinite;
+}
+
+.pf-target::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 14px 3px rgba(255, 90, 31, 0.75);
+}
+
+@keyframes pf-ping {
+  0% { transform: scale(0.55); opacity: 1; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+
+/* ---------- Hero build log ---------- */
+.hero-log-dot {
+  animation: log-blink 0.9s steps(2) infinite;
+}
+
+.hero-log[data-done="true"] {
+  color: var(--bone);
+}
+
+.hero-hint {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.9s var(--ease-out),
+    transform 0.9s var(--ease-out);
+}
+
+.hero-hint[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes log-blink {
+  50% { opacity: 0.15; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-log-dot {
+    animation: none;
+  }
 }
 
 /* ---------- Notched button (Menu / Close / CTAs) ----------

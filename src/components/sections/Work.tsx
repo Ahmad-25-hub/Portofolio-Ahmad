@@ -1,230 +1,272 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useRef } from "react";
 import TransitionLink from "@/components/ui/TransitionLink";
+import BrowserFrame from "@/components/ui/BrowserFrame";
 import SectionLabel from "@/components/ui/SectionLabel";
 import Reveal from "@/components/ui/Reveal";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { projects } from "@/lib/data";
+import { projects, type Project } from "@/lib/data";
 
 const ShaderCanvas = dynamic(() => import("@/components/three/ShaderCanvas"), { ssr: false });
 
-/** Floating WebGL preview that follows the cursor over the project list. */
-function HoverPreview({ active, index }: { active: boolean; index: number }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [enabled, setEnabled] = useState(false);
-  const project = projects[index];
+const pad = (n: number) => String(n).padStart(2, "0");
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- capability check must run on the client
-    setEnabled(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
-  }, []);
+function rgba(hex: string, a: number) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
 
-  useEffect(() => {
-    const el = box.current;
-    if (!enabled || !el) return;
-    const xTo = gsap.quickTo(el, "x", { duration: 0.7, ease: "power3" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.7, ease: "power3" });
-    let lastX = 0;
-    const rotTo = gsap.quickTo(el, "rotate", { duration: 0.9, ease: "power3" });
-    const move = (e: PointerEvent) => {
-      xTo(e.clientX);
-      yTo(e.clientY);
-      rotTo(gsap.utils.clamp(-8, 8, (e.clientX - lastX) * 0.4));
-      lastX = e.clientX;
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => window.removeEventListener("pointermove", move);
-  }, [enabled]);
-
-  useEffect(() => {
-    if (!box.current) return;
-    // overwrite: a quick in→out must kill the longer "show" tween,
-    // otherwise it finishes last and leaves the preview stuck on screen.
-    gsap.to(box.current.querySelector("[data-pv-inner]"), {
-      scale: active ? 1 : 0,
-      opacity: active ? 1 : 0,
-      duration: active ? 0.9 : 0.45,
-      ease: active ? "expo.out" : "power3.out",
-      overwrite: true,
-    });
-  }, [active]);
-
-  useEffect(() => {
-    if (!box.current || !active) return;
-    gsap.fromTo(
-      box.current.querySelectorAll("[data-pv-text]"),
-      { yPercent: 110 },
-      { yPercent: 0, duration: 0.8, stagger: 0.04, ease: "expo.out", overwrite: true },
-    );
-  }, [index, active]);
-
-  if (!enabled) return null;
-
+/** The product in a browser window. Projects without a screenshot get their generative cover. */
+function ProjectFrame({ project }: { project: Project }) {
+  const shot = project.image;
   return (
-    <div ref={box} className="pointer-events-none fixed left-0 top-0 z-40 select-none" aria-hidden>
-      <div
-        data-pv-inner
-        className="relative -ml-[11rem] -mt-[7.5rem] h-[15rem] w-[22rem] origin-center scale-0 overflow-hidden rounded-[4px] opacity-0"
-      >
-        {/* Constant seed: only the palette crossfades between projects. */}
-        <ShaderCanvas colors={project.colors} seed={1.7} className="absolute inset-0" />
-        <div className="absolute inset-0 flex flex-col justify-between p-4 text-bone">
-          <div className="flex justify-between overflow-hidden">
-            <span data-pv-text className="mono block">
-              {project.category}
-            </span>
-            <span data-pv-text className="mono block">
-              {project.year}
-            </span>
-          </div>
-          <div className="overflow-hidden">
-            <span data-pv-text className="serif block text-5xl leading-none">
+    <BrowserFrame
+      label={shot?.label ?? `${project.title.toLowerCase()} / case-study`}
+      className="transition-transform duration-700 ease-[var(--ease-out)] group-hover:-translate-y-2"
+    >
+      {shot ? (
+        <div data-shot className="absolute inset-y-0 -left-[5%] -right-[5%]">
+          <Image
+            src={shot.src}
+            alt={shot.alt}
+            fill
+            loading="eager"
+            sizes="(min-width: 1024px) 46vw, 92vw"
+            className="object-cover transition-transform duration-[1.4s] ease-[var(--ease-out)] group-hover:scale-[1.035]"
+            style={{ objectPosition: shot.position ?? "50% 0%" }}
+          />
+        </div>
+      ) : (
+        <div className="absolute inset-0">
+          <ShaderCanvas colors={project.colors} seed={2.3} className="absolute inset-0" />
+          <div className="absolute inset-0 grid place-items-center">
+            <span className="serif text-[clamp(3rem,7vw,7rem)] leading-none text-bone mix-blend-overlay">
               {project.title}
             </span>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+    </BrowserFrame>
   );
 }
 
+function ProjectCard({ project, index }: { project: Project; index: number }) {
+  const p = project;
+  return (
+    <article data-card className="relative shrink-0 lg:w-[min(80vw,74rem)]">
+      <TransitionLink
+        href={`/work/${p.slug}`}
+        transitionLabel={p.title}
+        data-cursor="View project"
+        className="group relative grid overflow-hidden rounded-[10px] border border-line lg:h-[min(74svh,46rem)] lg:grid-cols-12"
+        style={{
+          background: `radial-gradient(110% 80% at 0% 0%, ${rgba(p.colors[0], 0.26)}, transparent 60%), radial-gradient(70% 70% at 100% 100%, ${rgba(p.colors[1], 0.08)}, transparent 70%), ${p.colors[2]}`,
+        }}
+      >
+        {/* Media, tilted in 3D as it travels across the screen */}
+        <div className="relative flex items-center p-4 sm:p-8 lg:col-span-7 lg:p-10 [perspective:1600px]">
+          <div data-tilt className="w-full [transform-style:preserve-3d]">
+            <ProjectFrame project={p} />
+          </div>
+        </div>
+
+        {/* Info */}
+        <div className="relative flex flex-col gap-8 border-t border-line p-5 sm:p-8 lg:col-span-5 lg:justify-between lg:border-l lg:border-t-0 lg:p-10">
+          <div className="mono flex items-center justify-between text-mute">
+            <span>
+              <span style={{ color: p.colors[1] }}>{pad(index + 1)}</span> / {pad(projects.length)}
+            </span>
+            <span>{p.year}</span>
+          </div>
+
+          <div>
+            <p className="mono mb-4 text-mute">{p.category}</p>
+            <h3
+              data-card-title
+              className="origin-left text-[clamp(2.6rem,4.3vw,4.75rem)] font-medium leading-[0.9] tracking-[-0.055em] transition-transform duration-700 ease-[var(--ease-out)] group-hover:translate-x-2"
+            >
+              {p.title}
+            </h3>
+            <p className="serif mt-3 text-[clamp(1.2rem,1.6vw,1.55rem)] leading-tight text-bone/80">{p.tagline}</p>
+            {p.award && (
+              <p className="mono mt-5 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-accent">
+                <span aria-hidden>✦</span> {p.award}
+              </p>
+            )}
+          </div>
+
+          <dl className="grid grid-cols-2 gap-4">
+            {p.metrics.map((m) => (
+              <div key={m.label} className="flex flex-col-reverse border-t border-line pt-3">
+                <dt className="mono mt-2 text-mute">{m.label}</dt>
+                <dd className="text-[clamp(2rem,3vw,3rem)] font-medium leading-none tracking-[-0.05em]">{m.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="flex items-end justify-between gap-4">
+            <ul className="flex flex-wrap gap-1.5" aria-label="Stack">
+              {p.stack.slice(0, 4).map((s) => (
+                <li key={s} className="mono rounded-full border border-line px-2.5 py-1 text-bone/70">
+                  {s}
+                </li>
+              ))}
+            </ul>
+            <span
+              aria-hidden
+              className="grid size-12 shrink-0 place-items-center rounded-full border border-line text-bone transition-colors duration-500 group-hover:border-accent group-hover:bg-accent group-hover:text-ink"
+            >
+              <svg viewBox="0 0 24 24" fill="none" className="size-5 -rotate-45 transition-transform duration-500 group-hover:rotate-0">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            </span>
+          </div>
+        </div>
+      </TransitionLink>
+    </article>
+  );
+}
+
+/**
+ * Selected work.
+ * Desktop: the section pins and the cards travel sideways; each browser frame swings
+ * through a coverflow arc while the screenshot inside drifts the other way.
+ * Smaller screens: a plain vertical stack.
+ */
 export default function Work() {
   const root = useRef<HTMLElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  /** Row under the pointer, or -1. */
-  const [hover, setHover] = useState(-1);
-  /** Last hovered row — keeps the preview's content stable while it fades out. */
-  const [shown, setShown] = useState(0);
-
-  // Single source of truth: resolve the hovered row from the pointer position
-  // on every move and scroll (scrolling moves rows under a still pointer
-  // without firing enter/leave), and clear it whenever the pointer leaves.
-  useEffect(() => {
-    let px = -1;
-    let py = -1;
-    const resolve = (target: Element | null) => {
-      const rows = list.current ? Array.from(list.current.querySelectorAll("[data-work-row]")) : [];
-      const row = target?.closest("[data-work-row]");
-      const i = row ? rows.indexOf(row) : -1;
-      setHover(i);
-      if (i >= 0) setShown(i);
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      px = e.clientX;
-      py = e.clientY;
-      resolve(e.target as Element | null);
-    };
-    const onScroll = () => {
-      if (px >= 0) resolve(document.elementFromPoint(px, py));
-    };
-    const clear = () => {
-      px = -1;
-      setHover(-1);
-    };
-    const onVisibility = () => {
-      if (document.hidden) clear();
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    document.documentElement.addEventListener("pointerleave", clear);
-    window.addEventListener("blur", clear);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("scroll", onScroll);
-      document.documentElement.removeEventListener("pointerleave", clear);
-      window.removeEventListener("blur", clear);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
+  const pin = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+  const counter = useRef<HTMLSpanElement>(null);
 
   useGSAP(
     () => {
-      gsap.utils.toArray<HTMLElement>("[data-work-row]").forEach((row) => {
-        const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: "top 92%", once: true } });
-        tl.from(row.querySelector("[data-row-line]"), { scaleX: 0, duration: 1.4, ease: "expo.inOut" }).from(
-          row.querySelectorAll("[data-row-in]"),
-          { yPercent: 110, duration: 1.2, stagger: 0.05 },
-          0.15,
-        );
+      const mm = gsap.matchMedia();
+
+      mm.add("(min-width: 1024px)", () => {
+        const trackEl = track.current!;
+        const titles = trackEl.querySelectorAll("[data-card-title]");
+        const skew = { v: 0 };
+        const distance = () => Math.max(0, trackEl.scrollWidth - window.innerWidth);
+
+        const travel = gsap.to(trackEl, {
+          x: () => -distance(),
+          ease: "none",
+          scrollTrigger: {
+            trigger: pin.current,
+            start: "top top",
+            end: () => `+=${distance()}`,
+            pin: true,
+            scrub: true,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              if (bar.current) bar.current.style.transform = `scaleX(${self.progress})`;
+              if (counter.current) {
+                const i = Math.min(projects.length, Math.floor(self.progress * projects.length) + 1);
+                counter.current.textContent = `${pad(i)} / ${pad(projects.length)}`;
+              }
+              // Titles lean into fast scrolling, then settle back upright.
+              const apply = () => gsap.set(titles, { skewX: skew.v });
+              gsap.to(skew, {
+                v: gsap.utils.clamp(-9, 9, self.getVelocity() / -260),
+                duration: 0.35,
+                ease: "power3.out",
+                overwrite: true,
+                onUpdate: apply,
+                onComplete: () => {
+                  gsap.to(skew, { v: 0, duration: 0.9, ease: "power3.out", onUpdate: apply });
+                },
+              });
+            },
+          },
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-card]").forEach((card) => {
+          const tilt = card.querySelector("[data-tilt]");
+          const shot = card.querySelector("[data-shot]");
+          const st = { trigger: card, containerAnimation: travel, start: "left right", end: "right left", scrub: true };
+          gsap.fromTo(
+            tilt,
+            { rotateY: -26, rotateX: 5, z: -120 },
+            { rotateY: 22, rotateX: -3, z: 0, ease: "none", scrollTrigger: st },
+          );
+          if (shot) gsap.fromTo(shot, { xPercent: 3.5 }, { xPercent: -3.5, ease: "none", scrollTrigger: { ...st } });
+        });
       });
+
+      mm.add("(max-width: 1023px)", () => {
+        gsap.utils.toArray<HTMLElement>("[data-card]").forEach((card) => {
+          gsap.from(card, {
+            y: 70,
+            opacity: 0,
+            duration: 1.3,
+            ease: "expo.out",
+            scrollTrigger: { trigger: card, start: "top 90%", once: true },
+          });
+        });
+      });
+
+      return () => mm.revert();
     },
     { scope: root },
   );
 
   return (
-    <section id="work" ref={root} className="px-gutter relative py-[clamp(5rem,10vw,9rem)]">
-      <SectionLabel index="02" title="Selected work" />
+    <section id="work" ref={root} className="relative py-[clamp(5rem,10vw,9rem)] lg:pb-0">
+      <div className="px-gutter">
+        <SectionLabel index="02" title="Selected work" />
 
-      <div className="mb-[clamp(3rem,6vw,6rem)] grid items-end gap-8 md:grid-cols-12">
-        <Reveal as="h2" className="text-headline md:col-span-8">
-          Selected <span className="serif">work</span>
-        </Reveal>
-        <div className="max-w-sm md:col-span-4 md:justify-self-end">
-          <p className="mono mb-3 text-accent">({String(projects.length).padStart(2, "0")}) Projects</p>
-          <Reveal as="p" className="text-[1rem] leading-relaxed text-bone/60">
-            A few things I have designed, built and shipped — mostly AI-integrated web applications, plus real
-            websites used every day.
+        <div className="mb-[clamp(3rem,6vw,5rem)] grid items-end gap-8 md:grid-cols-12">
+          <Reveal as="h2" className="text-headline md:col-span-8">
+            Selected <span className="serif">work</span>
           </Reveal>
+          <div className="max-w-sm md:col-span-4 md:justify-self-end">
+            <p className="mono mb-3 text-accent">({pad(projects.length)}) Projects</p>
+            <Reveal as="p" className="text-[1rem] leading-relaxed text-bone/60">
+              A few things I have designed, built and shipped — mostly AI-integrated web applications, plus real
+              websites used every day.
+            </Reveal>
+          </div>
         </div>
       </div>
 
-      <ul ref={list} className="work-list">
-        {projects.map((p, i) => (
-          <li key={p.slug} data-work-row className="work-row relative">
-            <div data-row-line className="hairline origin-left" />
-            <TransitionLink
-              href={`/work/${p.slug}`}
-              transitionLabel={p.title}
-              data-cursor="View project"
-              className="grid grid-cols-12 items-center gap-4 py-[clamp(1.25rem,2.6vw,2.4rem)]"
-            >
-              <span className="col-span-2 overflow-hidden md:col-span-1">
-                <span data-row-in className="mono block text-mute">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-              </span>
-              <span className="col-span-10 overflow-hidden md:col-span-6">
-                <span data-row-in className="flex items-center gap-4">
-                  <span className="work-title text-[clamp(2.4rem,6.4vw,6.5rem)] font-medium leading-[0.95] tracking-[-0.055em]">
-                    {p.title}
-                  </span>
-                  <svg className="work-arrow hidden size-[clamp(1.5rem,3vw,3rem)] text-accent md:block" viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
-                </span>
-              </span>
-              <span className="col-span-8 col-start-3 overflow-hidden md:col-span-3 md:col-start-auto">
-                <span data-row-in className="block text-[0.95rem] leading-snug text-bone/60">
-                  {p.tagline}
-                  {p.award && (
-                    <span className="mono mt-2 flex items-center gap-2 text-accent">
-                      <span className="size-1.5 rounded-full bg-accent" /> Award winner
-                    </span>
-                  )}
-                </span>
-              </span>
-              <span className="col-span-2 overflow-hidden text-right">
-                <span data-row-in className="mono block text-mute">
-                  {p.year}
-                </span>
-              </span>
-              {/* Touch devices: colour swatch instead of the floating preview */}
-              <span
-                aria-hidden
-                className="col-span-10 col-start-3 h-1 rounded-full md:hidden"
-                style={{ background: `linear-gradient(90deg, ${p.colors[2]}, ${p.colors[0]}, ${p.colors[1]})` }}
-              />
-            </TransitionLink>
-          </li>
-        ))}
-        <li aria-hidden className="hairline" />
-      </ul>
+      <div ref={pin} className="relative lg:h-[100svh] lg:overflow-hidden">
+        <div
+          ref={track}
+          className="px-gutter flex flex-col gap-6 will-change-transform lg:h-full lg:w-max lg:flex-row lg:items-center lg:gap-[3vw] lg:pr-[10vw]"
+        >
+          {projects.map((p, i) => (
+            <ProjectCard key={p.slug} project={p} index={i} />
+          ))}
 
-      <HoverPreview active={hover >= 0} index={shown} />
+          {/* End of the line */}
+          <div className="hidden shrink-0 flex-col justify-center lg:flex lg:w-[min(34vw,30rem)]">
+            <p className="mono mb-6 text-mute">(That&apos;s the selection)</p>
+            <p className="text-[clamp(2.4rem,3.6vw,4rem)] font-medium leading-[0.95] tracking-[-0.05em]">
+              Got the <span className="serif text-accent">next one</span> in mind?
+            </p>
+            <TransitionLink href="/#contact" data-cursor-stick className="btn-notch mt-8 self-start text-bone">
+              <span>Start a conversation</span>
+              <span aria-hidden>↗</span>
+            </TransitionLink>
+          </div>
+        </div>
+
+        {/* Progress */}
+        <div className="px-gutter pointer-events-none absolute inset-x-0 bottom-[3.5svh] hidden items-center gap-5 lg:flex">
+          <span ref={counter} className="mono tabular-nums text-bone">
+            01 / {pad(projects.length)}
+          </span>
+          <span className="relative h-px flex-1 bg-line">
+            <span ref={bar} className="absolute inset-0 origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
+          </span>
+          <span className="mono text-mute">Keep scrolling →</span>
+        </div>
+      </div>
     </section>
   );
 }

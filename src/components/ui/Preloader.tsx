@@ -105,7 +105,8 @@ export default function Preloader() {
             </span>
           </div>
           <div className="mt-4 h-px w-full bg-line">
-            <div ref={bar} className="h-full origin-left scale-x-0 bg-accent" />
+            {/* Inline transform, not Tailwind scale-x-0: that sets the separate `scale` property, which would override the JS transform. */}
+            <div ref={bar} className="h-full origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
           </div>
         </div>
       </div>

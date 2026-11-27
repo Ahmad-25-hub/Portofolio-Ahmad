@@ -41,12 +41,13 @@ function scrollToTarget(hash: string | null, immediate: boolean) {
 /** Isolated so `usePathname` sits behind its own Suspense boundary. */
 function RouteListener({ onChange }: { onChange: (path: string) => void }) {
   const pathname = usePathname();
-  const first = useRef(true);
+  // Compare against the last path instead of a "first run" flag: StrictMode re-runs
+  // effects on mount, which would otherwise fire a fake route change and mark the
+  // page ready while the preloader still covers it.
+  const last = useRef(pathname);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (last.current === pathname) return;
+    last.current = pathname;
     onChange(pathname);
   }, [pathname, onChange]);
   return null;

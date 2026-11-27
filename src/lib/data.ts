@@ -7,10 +7,9 @@ export const profile = {
   location: "Jakarta, Indonesia",
   timezone: "Asia/Jakarta",
   email: "ahmadmat1634@gmail.com",
-  // TODO: replace with your real profile URLs (they are not readable from the CV PDF).
   socials: [
-    { label: "LinkedIn", href: "https://www.linkedin.com/in/your-handle" },
-    { label: "GitHub", href: "https://github.com/your-handle" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/ahmad-59b282294/" },
+    { label: "GitHub", href: "https://github.com/Ahmad-25-hub" },
   ],
   education: {
     school: "Universitas Negeri Jakarta",
@@ -42,6 +41,8 @@ export type Project = {
   overview: string;
   highlights: { title: string; body: string }[];
   metrics: { value: string; label: string }[];
+  /** Real product screenshot, shown in the work gallery and on the case-study page. */
+  image?: { src: string; width: number; height: number; alt: string; label: string; position?: string };
   /** [primary, secondary, deep] — drives the WebGL shader for this project */
   colors: [string, string, string];
 };
@@ -77,6 +78,13 @@ export const projects: Project[] = [
       { value: "3", label: "Sales channels unified" },
       { value: "3rd", label: "Place at EXASTI 2.0" },
     ],
+    image: {
+      src: "/images/Nadi-homepage.png",
+      width: 2160,
+      height: 1350,
+      alt: "Nadi homepage with a live preview of the owner dashboard for a small business",
+      label: "nadi / beranda",
+    },
     colors: ["#ff5a1f", "#ffc38a", "#1c0802"],
   },
   {
@@ -108,6 +116,13 @@ export const projects: Project[] = [
       { value: "200", label: "Hospitals in the network" },
       { value: "87", label: "Automated tests" },
     ],
+    image: {
+      src: "/images/rujukcepat-homepage.png",
+      width: 2160,
+      height: 1350,
+      alt: "RujukCepat homepage showing live emergency-room readiness across 200 hospitals",
+      label: "rujukcepat / beranda",
+    },
     colors: ["#ff2d55", "#7fe7ff", "#05121a"],
   },
   {
@@ -139,6 +154,13 @@ export const projects: Project[] = [
       { value: "20", label: "Tasks per chat message" },
       { value: "37", label: "Playwright E2E tests" },
     ],
+    image: {
+      src: "/images/screenshot-taskflow-board.png",
+      width: 2160,
+      height: 1350,
+      alt: "TaskFlow Kanban board with To Do, In Progress and Done columns",
+      label: "taskflow / papan-kerja",
+    },
     colors: ["#7b5cff", "#d4c6ff", "#0a0618"],
   },
   {
@@ -170,6 +192,14 @@ export const projects: Project[] = [
       { value: "4", label: "Institutional websites" },
       { value: "3", label: "Study programs served" },
     ],
+    image: {
+      src: "/images/screenshot_Fmipa_unj.png",
+      width: 1897,
+      height: 906,
+      alt: "Official FMIPA Universitas Negeri Jakarta website homepage",
+      label: "fmipa unj / beranda",
+      position: "18% 0%",
+    },
     colors: ["#2f7bff", "#a8d8ff", "#020a1c"],
   },
   {
@@ -207,30 +237,44 @@ export const projects: Project[] = [
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
 
-export const capabilities = [
+/** `art` picks the animated diagram drawn on each card (see components/ui/CapabilityArt). */
+export const capabilities: { title: string; art: "stack" | "ai" | "sites" | "tests"; body: string; tags: string[] }[] = [
   {
     title: "Full-stack web applications",
+    art: "stack",
     body: "End-to-end products with Laravel, Next.js, React and Node — from relational schemas to responsive interfaces and admin dashboards.",
     tags: ["Laravel", "Next.js", "React", "Node.js", "PostgreSQL", "MySQL"],
   },
   {
     title: "AI integration",
+    art: "ai",
     body: "LLM features that stay reliable: function calling, structured outputs validated with Zod, and natural-language questions routed to allow-listed reports.",
     tags: ["Gemini API", "Groq API", "Function calling", "Zod"],
   },
   {
     title: "Institutional & CMS websites",
+    art: "sites",
     body: "WordPress customization, UI/UX implementation, content migration and responsive design for real organizations — plus the server work to keep them online.",
     tags: ["WordPress", "UI/UX", "Migration", "Deployment"],
   },
   {
     title: "Testing & quality",
+    art: "tests",
     body: "Automated tests as part of the build: Playwright end-to-end suites, PHPUnit and Vitest, and transactional backends that fail safely.",
     tags: ["Playwright", "PHPUnit", "Vitest", "Git"],
   },
 ];
 
 export const experience = {
+  /** Shown beside the Experience heading. */
+  photo: {
+    src: "/images/foto_Ahmad_3.jpeg",
+    width: 1600,
+    height: 1067,
+    alt: "Ahmad on stage with a microphone, presenting the new-student assignments at PKKMB Computer Science UNJ 2025",
+    caption: "On stage — PKKMB Computer Science UNJ",
+    date: "Aug 2025",
+  },
   work: [
     {
       period: "Apr — Oct 2026",

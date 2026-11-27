@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useRef } from "react";
 import TransitionLink from "@/components/ui/TransitionLink";
+import BrowserFrame from "@/components/ui/BrowserFrame";
 import Reveal from "@/components/ui/Reveal";
 import RollText from "@/components/ui/RollText";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -39,11 +41,17 @@ export default function ProjectView({ project, index, total, next }: Props) {
           scrollTrigger: { trigger: "[data-pj-cover]", start: "top bottom", end: "bottom top", scrub: true },
         },
       );
-      gsap.to("[data-pj-cover-title]", {
-        yPercent: -40,
-        ease: "none",
-        scrollTrigger: { trigger: "[data-pj-cover]", start: "top bottom", end: "bottom top", scrub: true },
-      });
+      const coverScrub = { trigger: "[data-pj-cover]", start: "top bottom", end: "bottom top", scrub: true };
+      if (root.current?.querySelector("[data-pj-shot]")) {
+        // The browser window stands up and settles as the cover scrolls into view.
+        gsap.fromTo(
+          "[data-pj-shot]",
+          { rotateX: 24, yPercent: 14, scale: 0.9 },
+          { rotateX: -6, yPercent: -8, scale: 1, ease: "none", scrollTrigger: coverScrub },
+        );
+      } else {
+        gsap.to("[data-pj-cover-title]", { yPercent: -40, ease: "none", scrollTrigger: coverScrub });
+      }
 
       gsap.utils.toArray<HTMLElement>("[data-pj-row]").forEach((row) => {
         gsap
@@ -55,6 +63,7 @@ export default function ProjectView({ project, index, total, next }: Props) {
     { dependencies: [ready], scope: root },
   );
 
+  const shot = project.image;
   const meta = [
     { k: "Year", v: project.year },
     { k: "Context", v: project.context },
@@ -113,23 +122,45 @@ export default function ProjectView({ project, index, total, next }: Props) {
         )}
       </section>
 
-      {/* Generative cover */}
-      <section data-pj-cover className="relative h-[clamp(26rem,88vh,60rem)] overflow-hidden">
+      {/* Cover: the real product on its generative backdrop (or the backdrop alone) */}
+      <section
+        data-pj-cover
+        className={`relative overflow-hidden ${shot ? "h-[clamp(30rem,96vh,66rem)]" : "h-[clamp(26rem,88vh,60rem)]"}`}
+      >
         <div data-pj-cover-inner className="absolute inset-0">
           <ShaderCanvas colors={project.colors} seed={index * 2.3 + 0.7} className="absolute inset-0" />
         </div>
+        {shot && (
+          <div className="px-gutter absolute inset-0 flex items-center justify-center [perspective:1800px]">
+            <div data-pj-shot className="w-[min(88vw,78rem,calc((96vh-11rem)*1.6))] [transform-style:preserve-3d]">
+              <BrowserFrame label={shot.label}>
+                <Image
+                  src={shot.src}
+                  alt={shot.alt}
+                  fill
+                  loading="eager"
+                  sizes="(min-width: 1024px) 78rem, 92vw"
+                  className="object-cover"
+                  style={{ objectPosition: shot.position ?? "50% 0%" }}
+                />
+              </BrowserFrame>
+            </div>
+          </div>
+        )}
         <div className="px-gutter pointer-events-none absolute inset-0 flex flex-col justify-between py-[var(--gutter)]">
           <div className="flex justify-between">
             <span className="mono text-bone/80">{project.category}</span>
             <span className="mono text-bone/80">{project.year}</span>
           </div>
-          <p
-            data-pj-cover-title
-            className="serif text-center leading-none text-bone mix-blend-overlay"
-            style={{ fontSize: "clamp(4rem, 16vw, 18rem)" }}
-          >
-            {project.title}
-          </p>
+          {!shot && (
+            <p
+              data-pj-cover-title
+              className="serif text-center leading-none text-bone mix-blend-overlay"
+              style={{ fontSize: "clamp(4rem, 16vw, 18rem)" }}
+            >
+              {project.title}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {project.stack.map((s) => (
               <span key={s} className="mono rounded-full bg-ink/30 px-3 py-1.5 text-bone backdrop-blur-md">

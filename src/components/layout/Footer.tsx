@@ -6,6 +6,7 @@ import RollText from "@/components/ui/RollText";
 import Clock from "@/components/ui/Clock";
 import PixelBand from "@/components/ui/PixelBand";
 import GlyphName from "@/components/ui/GlyphName";
+import PointingFigure from "@/components/ui/PointingFigure";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { getLenis } from "@/lib/store";
 import { profile } from "@/lib/data";
@@ -46,13 +47,13 @@ export default function Footer() {
       <PixelBand variant="diamond" />
 
       {/* Call to action */}
-      <div data-ft-main className="px-gutter grid gap-12 pt-[clamp(5rem,11vw,10rem)] md:grid-cols-12">
-        <div className="md:col-span-8">
+      <div data-ft-main className="px-gutter grid gap-12 pt-[clamp(5rem,11vw,10rem)] md:grid-cols-12 md:gap-6">
+        <div className="md:col-span-7">
           <p data-ft-fade className="mono mb-8 text-mute">
             (06) — Contact
           </p>
           <Reveal as="h2" className="font-medium leading-[0.9] tracking-[-0.055em]">
-            <span className="block text-[clamp(3rem,8.2vw,9.5rem)]">
+            <span className="block text-[clamp(3rem,7.4vw,8.5rem)]">
               Have something
               <br />
               <span className="serif text-accent">worth</span> building?
@@ -83,33 +84,38 @@ export default function Footer() {
               <span aria-hidden>↗</span>
             </a>
           </div>
+
+          <div className="mt-14 grid gap-8 sm:grid-cols-2">
+            <div data-ft-fade>
+              <p className="mono mb-3 text-mute">Direct</p>
+              <a href={`mailto:${profile.email}`} className="text-[0.95rem] tracking-tight [overflow-wrap:anywhere]">
+                <span className="u-line">{profile.email}</span>
+              </a>
+            </div>
+            <div data-ft-fade>
+              <p className="mono mb-3 text-mute">Elsewhere</p>
+              <ul className="space-y-1.5">
+                {profile.socials.map((s) => (
+                  <li key={s.label}>
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cursor-stick
+                      className="text-[0.95rem] tracking-tight"
+                    >
+                      <RollText>{`${s.label} ↗`}</RollText>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
 
-        <div className="grid gap-8 self-end sm:grid-cols-2 md:col-span-4 md:grid-cols-1">
-          <div data-ft-fade>
-            <p className="mono mb-3 text-mute">Direct</p>
-            <a href={`mailto:${profile.email}`} className="text-[0.95rem] tracking-tight [overflow-wrap:anywhere]">
-              <span className="u-line">{profile.email}</span>
-            </a>
-          </div>
-          <div data-ft-fade>
-            <p className="mono mb-3 text-mute">Elsewhere</p>
-            <ul className="space-y-1.5">
-              {profile.socials.map((s) => (
-                <li key={s.label}>
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-cursor-stick
-                    className="text-[0.95rem] tracking-tight"
-                  >
-                    <RollText>{`${s.label} ↗`}</RollText>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {/* "Yes, you." — the call to action, pointing back at the visitor */}
+        <div className="relative md:col-span-5 md:self-end">
+          <PointingFigure />
         </div>
       </div>
 

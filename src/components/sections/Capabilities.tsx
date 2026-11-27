@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import SectionLabel from "@/components/ui/SectionLabel";
 import Reveal from "@/components/ui/Reveal";
+import CapabilityArt from "@/components/ui/CapabilityArt";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { capabilities } from "@/lib/data";
 
@@ -16,12 +17,17 @@ export default function Capabilities() {
       cards.forEach((card, i) => {
         const next = cards[i + 1];
         if (!next) return;
-        gsap.to(card.querySelector("[data-cap-inner]"), {
-          scale: 0.92,
-          filter: "brightness(0.35) blur(1.5px)",
-          ease: "none",
-          scrollTrigger: { trigger: next, start: "top bottom", end: "top 20%", scrub: true },
-        });
+        // Explicit start values: tweening from the computed "none" makes GSAP start at brightness(0).
+        gsap.fromTo(
+          card.querySelector("[data-cap-inner]"),
+          { scale: 1, filter: "brightness(1) blur(0px)" },
+          {
+            scale: 0.92,
+            filter: "brightness(0.35) blur(1.5px)",
+            ease: "none",
+            scrollTrigger: { trigger: next, start: "top bottom", end: "top 20%", scrub: true },
+          },
+        );
       });
     },
     { scope: root },
@@ -61,13 +67,17 @@ export default function Capabilities() {
                 <span className="mono text-mute">Capability</span>
                 <span className="serif text-[clamp(3rem,7vw,7rem)] leading-none text-accent">0{i + 1}</span>
               </div>
-              <div className="relative grid content-end gap-8 md:grid-cols-12">
-                <h3 className="text-[clamp(2.2rem,5.5vw,5.5rem)] font-medium leading-[0.95] tracking-[-0.05em] md:col-span-7">
-                  {c.title}
-                </h3>
-                <p className="max-w-md self-end text-[1.05rem] leading-relaxed text-bone/65 md:col-span-5 md:justify-self-end">
-                  {c.body}
-                </p>
+              <div className="relative grid gap-8 py-6 md:grid-cols-12 md:items-end md:gap-6 md:py-4">
+                <div className="flex flex-col gap-6 md:col-span-6 lg:col-span-6">
+                  <h3 className="text-[clamp(2.2rem,4.8vw,5rem)] font-medium leading-[0.95] tracking-[-0.05em]">
+                    {c.title}
+                  </h3>
+                  <p className="max-w-md text-[1.05rem] leading-relaxed text-bone/65">{c.body}</p>
+                </div>
+                <CapabilityArt
+                  kind={c.art}
+                  className="relative h-[clamp(13rem,62vw,20rem)] md:col-span-6 md:h-[clamp(15rem,26vw,22rem)] lg:col-span-5 lg:col-start-8"
+                />
               </div>
               <div className="relative mt-10 flex flex-wrap gap-2 border-t border-line pt-6">
                 {c.tags.map((t) => (

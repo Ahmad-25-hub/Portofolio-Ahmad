@@ -32,8 +32,19 @@ export function usePageReady() {
   return useSyncExternalStore(subscribe, getPageReady, () => false);
 }
 
-/* ---------- Shared mutable state for WebGL (read inside useFrame) ---------- */
-export const heroState = { progress: 0 };
+/* ---------- Shared mutable state for WebGL (read inside useFrame) ----------
+ * Hero.tsx owns the choreography (GSAP writes these), HeroCanvas only reads them.
+ *   progress · scroll progress through the hero, 0 → 1
+ *   reveal   · portrait "compile" intro, 0 → 1
+ *   sun      · sun rise, 0 → 1
+ *   rings    · orbit rings spin-in, 0 → 1
+ */
+export const heroState = { progress: 0, reveal: 0, sun: 0, rings: 0 };
+export const resetHeroIntro = () => {
+  heroState.reveal = 0;
+  heroState.sun = 0;
+  heroState.rings = 0;
+};
 
 /** Written by the hero scene when the pointer is over the portrait silhouette; read by the cursor. */
 export const cursorBus = { lens: false };
