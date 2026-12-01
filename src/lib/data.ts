@@ -15,7 +15,7 @@ export const profile = {
     school: "Universitas Negeri Jakarta",
     degree: "Bachelor of Computer Science",
     period: "2024 — Now",
-    gpa: "3.67 / 4.00",
+    gpa: "3.72 / 4.00",
   },
   interests: ["AI", "Software Development", "Web Development", "Mathematics"],
   languages: ["Indonesian — Fluent", "English — Professional reading & listening"],
